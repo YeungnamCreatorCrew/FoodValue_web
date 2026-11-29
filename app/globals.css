@@ -5,6 +5,7 @@
 @import "./styles/detail.css";
 @import "./styles/about.css";
 @import "./styles/analysis.css";
+@import "./styles/auth.css";
 
 .market-home-page { gap: var(--sp-6); }
 

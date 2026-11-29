@@ -4,6 +4,7 @@ import type { LivePrice, PriceListPage } from "@/lib/prices/model";
 import { formatNumber, formatPercent, longDate, won } from "@/lib/prices/format";
 import { countByState, latestDate, seasonalState } from "@/components/board/board-model";
 import { FvIcon } from "@/components/fv/icons";
+import { MyShelf } from "@/components/auth/my-shelf";
 import styles from "./market-home.module.css";
 
 const seasonalRate = (item: LivePrice) => item.listIndicators?.seasonalDiffRate ?? null;
@@ -73,6 +74,8 @@ export function MarketHome({ data }: { data: PriceListPage | null }) {
         <Link href="/prices" className={styles.allPrices}>전체 {items.length}개 시세 보기</Link>
       </aside>
     </section>
+
+    <MyShelf />
 
     <nav className={styles.quickLinks} aria-label="식재료 둘러보기">
       <Link href="/prices"><FvIcon name="search" size={20} />전체 품목 <span>{items.length}</span></Link>
