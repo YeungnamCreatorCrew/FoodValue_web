@@ -24,7 +24,7 @@ function FoodCard({ item, expensive = false }: { item: LivePrice; expensive?: bo
 }
 
 export function MarketHome({ data }: { data: PriceListPage | null }) {
-  if (!data) return <section className={styles.unavailable}><p className={styles.eyebrow}>오늘의 식널</p><h1>지금 가격을<br />불러오지 못했어요.</h1><p>잠시 뒤 다시 확인해 주세요.</p><Link href="/" className="fv-btn">다시 불러오기</Link><Link href="/prices" className="fv-link">전체 시세 보기</Link></section>;
+  if (!data) return <section className={styles.unavailable}><p className={styles.eyebrow}>오늘의 食널</p><h1>지금 가격을<br />불러오지 못했어요.</h1><p>잠시 뒤 다시 확인해 주세요.</p><Link href="/" className="fv-btn">다시 불러오기</Link><Link href="/prices" className="fv-link">전체 시세 보기</Link></section>;
   const items = data.items;
   const date = latestDate(items);
   // Headline deals only use current observations and a current indicator snapshot.
@@ -42,7 +42,7 @@ export function MarketHome({ data }: { data: PriceListPage | null }) {
 
   return <>
     <div className={styles.intro}>
-      <div><p className={styles.eyebrow}>오늘의 식널</p><p className={styles.welcome}>장보기 전에, 지금 가격부터 확인해요.</p></div>
+      <div><p className={styles.eyebrow}>오늘의 食널</p><p className={styles.welcome}>장보기 전에, 지금 가격부터 확인해요.</p></div>
       <form action="/prices" method="get" className={styles.search} role="search">
         <FvIcon name="search" size={22} /><label htmlFor="home-item-search" className="sr-only">식재료 이름이나 별칭 검색</label>
         <input id="home-item-search" type="search" name="q" placeholder="어떤 식재료가 궁금하세요?" maxLength={50} />
@@ -60,7 +60,8 @@ export function MarketHome({ data }: { data: PriceListPage | null }) {
           <p className={styles.heroBasis}>최근 4주 평균 · 직전 5년 같은 시기와 비교</p>
           <Link href={featured ? `/prices/${featured.id}` : "/prices"} prefetch={false} className={styles.heroButton}>가격 흐름 살펴보기</Link>
         </div>
-        {featured?.image && <div className={styles.heroProduct}><div className={styles.heroPhoto}><Image src={featured.image} alt={featured.name} fill sizes="(max-width: 600px) 42vw, 340px" preload /></div><div className={styles.productPrice}><span>현재 소매가 · {featured.unit}</span><Price value={featured.currentPrice} /></div></div>}
+        {featured?.image && <div className={styles.heroPhoto} aria-hidden="true"><Image src={featured.image} alt="" fill sizes="(max-width: 600px) 100vw, 900px" preload /></div>}
+        {featured && <div className={styles.productPrice}><span>현재 소매가 · {featured.unit}</span><Price value={featured.currentPrice} /></div>}
       </div>
 
       <aside className={styles.summary} aria-label="평년 대비 품목 수">
