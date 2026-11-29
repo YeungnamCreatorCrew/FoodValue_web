@@ -1,4 +1,5 @@
 import { getFoodNews } from "../news/food-news";
+import { itemMentions, type TrackedItem } from "../news/item-mentions";
 
 type Source = { name: string; date: string; url: string };
 export type SupplyFactor = { label: string; detail: string; source: Source };
@@ -51,16 +52,6 @@ const plantingReport: Source = {
   url: "https://www.agrinet.co.kr/news/articleView.html?idxno=409206",
 };
 
-const itemMentions = {
-  배추: /(?<!양)배추/,
-  무: /(?:^|[^가-힣])(?:(?:가을|월동|겨울|고랭지|여름|봄|김장)\s*)?무(?=$|[^가-힣]|값|가격|농가|재배|출하|수급|(?:와|과|는|가|도|를|의)(?=[^가-힣]|$))/,
-  양파: /양파/,
-  깐마늘: /마늘/,
-  대파: /대파/,
-};
-
-type TrackedItem = keyof typeof itemMentions;
-
 const eventRules = [
   { label: "산지 재배 동향", pattern: /(?:정식|파종|수확).{0,14}(?:지연|차질|늦|앞당|시작|확대|감소)|(?:늦|지연|잦은 비).{0,22}(?:정식|파종)|재배면적.{0,10}(?:증가|감소|확대|축소)/ },
   { label: "작황·기상 피해", pattern: /녹아내리|썩고|작황.{0,12}(?:피해|부진|호조)|(?:가뭄|폭우|폭염|한파|장마|병해충|바이러스).{0,24}(?:피해|차질|방제)|작황 회복|풍작|흉작/ },
@@ -71,7 +62,7 @@ const eventRules = [
   { label: "소비·수요 동향", pattern: /(?:수요|소비).{0,12}(?:증가|감소|확대|축소|위축|부진)/ },
 ];
 
-const factors: Readonly<Record<TrackedItem, readonly SupplyFactor[]>> = {
+const factors: Readonly<Partial<Record<TrackedItem, readonly SupplyFactor[]>>> = {
   배추: [
     { label: "수출 지원 계획", detail: "정부가 연말 수출 확대를 추진하는 김치 업체에 비축 배추를 공급할 계획을 밝혔어요.", source: exportSupport },
     { label: "수매비축 확대", detail: "정부가 가을배추 공급 과잉에 대응해 수매비축 확대와 산지 출하 조절 계획을 발표했어요.", source: cabbageMeasures },
@@ -108,7 +99,7 @@ export async function getSupplyFactors(itemName: string): Promise<readonly Suppl
 
   const item = key as TrackedItem;
   const cutoff = new Date(Date.now() - 45 * 86400000).toISOString().slice(0, 10);
-  const verified = factors[item].filter(factor => factor.source.date >= cutoff);
+  const verified = (factors[item] ?? []).filter(factor => factor.source.date >= cutoff);
   const knownUrls = new Set(verified.map(factor => factor.source.url));
   const { items } = await getFoodNews();
   const recent: SupplyFactor[] = [];

@@ -1,4 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
+import { mentionsTrackedItem } from "./item-mentions";
 
 export const newsSources = [
   { id: "amnews", name: "농축유통신문", host: "www.amnews.co.kr", articlePreview: true, feeds: ["/rss/allArticle.xml"] },
@@ -35,7 +36,7 @@ async function loadFeed(source: NewsSource, path: string): Promise<NewsItem[]> {
     if (typeof item.title !== "string" || typeof item.link !== "string" || typeof item.pubDate !== "string") return [];
     const title = item.title.replace(/\s+/g, " ").trim();
     const subject = title.replace(agencyNames, "");
-    if (nonFood.test(subject) || !(supplyTopics.test(subject) || ingredients.test(subject))) return [];
+    if (nonFood.test(subject) || !(supplyTopics.test(subject) || ingredients.test(subject) || mentionsTrackedItem(subject))) return [];
 
     const url = URL.parse(item.link.trim());
     if (!url || url.host !== source.host || url.username || url.password || !["https:", "http:"].includes(url.protocol)) return [];
