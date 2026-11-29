@@ -1,5 +1,6 @@
-import { getFoodNews } from "../news/food-news";
+import { getFoodNews, type NewsItem } from "../news/food-news";
 import { itemMentions, type TrackedItem } from "../news/item-mentions";
+import { getItemNews } from "../news/item-news";
 
 type Source = { name: string; date: string; url: string };
 export type SupplyFactor = { label: string; detail: string; source: Source };
@@ -92,28 +93,48 @@ const factors: Readonly<Partial<Record<TrackedItem, readonly SupplyFactor[]>>> =
   ],
 };
 
-export async function getSupplyFactors(itemName: string): Promise<readonly SupplyFactor[]> {
+export async function getSupplyNews(itemName: string): Promise<{ factors: readonly SupplyFactor[]; earlier: readonly NewsItem[] }> {
   const name = itemName.replace(/\s*\([^)]*\)\s*$/, "").trim();
   const key = name === "마늘" ? "깐마늘" : name;
-  if (!Object.hasOwn(itemMentions, key)) return [];
+  if (!Object.hasOwn(itemMentions, key)) return { factors: [], earlier: [] };
 
   const item = key as TrackedItem;
   const cutoff = new Date(Date.now() - 45 * 86400000).toISOString().slice(0, 10);
   const verified = (factors[item] ?? []).filter(factor => factor.source.date >= cutoff);
   const knownUrls = new Set(verified.map(factor => factor.source.url));
-  const { items } = await getFoodNews();
+  const { items } = await getFoodNews(undefined, item);
   const recent: SupplyFactor[] = [];
 
   for (const article of items) {
     if (article.date < cutoff || knownUrls.has(article.url) || !itemMentions[item].test(article.title)) continue;
     const event = eventRules.find(rule => rule.pattern.test(article.title));
-    if (!event) continue;
     recent.push({
-      label: item === "깐마늘" && !article.title.includes("깐마늘") ? `원료 마늘 · ${event.label}` : event.label,
+      label: `${item === "깐마늘" && !article.title.includes("깐마늘") ? "원료 마늘 · " : ""}${event?.label ?? "가격·유통 관련 소식"}`,
       detail: article.title,
       source: { name: article.source.name, date: article.date, url: article.url },
     });
   }
 
-  return [...recent, ...verified].sort((a, b) => b.source.date.localeCompare(a.source.date)).slice(0, 8);
+  let earlier = items.filter(article => article.date < cutoff);
+  // 최근 기사에 수급 요인이 없는 품목은 지난 수급 기사도 참고할 수 있게 한다.
+  const isSupplyEvent = (factor: SupplyFactor) => !factor.label.endsWith("가격·유통 관련 소식");
+  const hasSupplyEvent = (article: NewsItem) => eventRules.some(rule => rule.pattern.test(article.title));
+  if (verified.length + recent.filter(isSupplyEvent).length < 3 && earlier.filter(hasSupplyEvent).length < 3) {
+    const archive = await getItemNews(item, 365).catch(() => []);
+    earlier = [...earlier, ...archive.filter(article => article.date < cutoff)];
+  }
+  const earlierUrls = new Set<string>();
+  earlier = earlier.sort((a, b) => Number(hasSupplyEvent(b)) - Number(hasSupplyEvent(a)) || b.publishedAt - a.publishedAt).filter(article => {
+    if (earlierUrls.has(article.url)) return false;
+    earlierUrls.add(article.url);
+    return true;
+  });
+  return {
+    factors: [...recent, ...verified].sort((a, b) => Number(isSupplyEvent(b)) - Number(isSupplyEvent(a)) || b.source.date.localeCompare(a.source.date)).slice(0, 8),
+    earlier: earlier.slice(0, 4),
+  };
+}
+
+export async function getSupplyFactors(itemName: string): Promise<readonly SupplyFactor[]> {
+  return (await getSupplyNews(itemName)).factors;
 }

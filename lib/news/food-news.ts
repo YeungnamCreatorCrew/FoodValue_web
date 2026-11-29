@@ -1,5 +1,6 @@
 import { XMLParser } from "fast-xml-parser";
-import { mentionsTrackedItem } from "./item-mentions";
+import { isItemNews, mentionsTrackedItem, newsItemNames, type TrackedItem } from "./item-mentions";
+import { getItemNews, type NewsPeriod } from "./item-news";
 
 export const newsSources = [
   { id: "amnews", name: "농축유통신문", host: "www.amnews.co.kr", articlePreview: true, feeds: ["/rss/allArticle.xml"] },
@@ -11,6 +12,7 @@ export const newsSources = [
     feeds: ["/bbs/home/792/rssList.do?row=50", "/bbs/home/793/rssList.do?row=50"] },
   { id: "mfds", name: "식품의약품안전처", host: "www.mfds.go.kr", articlePreview: false,
     feeds: ["/www/rss/brd.do?brdId=ntc0021"] },
+  { id: "search", name: "품목별 뉴스 검색", host: "news.google.com", articlePreview: false, feeds: [] },
 ] as const;
 
 const supplyTopics = /농산물|농축산물|축산물|수산물|농수산물|식자재|식재료|식품|밥상\s*물가|장바구니|수급|출하|도매시장|경락|반입량|비축|할당관세|농작물|작황|병해충|조류인플루엔자|구제역|돼지열병/;
@@ -20,10 +22,11 @@ const agencyNames = /농림축산식품부|농식품부|식품의약품안전처
 const parser = new XMLParser({ parseTagValue: false, isArray: (_name, path) => path === "rss.channel.item" });
 const koreanDate = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?$/;
 
-type NewsSource = (typeof newsSources)[number];
-type NewsItem = { title: string; url: string; source: NewsSource; publishedAt: number; date: string };
+type FeedSource = (typeof newsSources)[number];
+export type NewsSource = { id: string; name: string; host: string; articlePreview: boolean };
+export type NewsItem = { title: string; url: string; source: NewsSource; publishedAt: number; date: string };
 
-async function loadFeed(source: NewsSource, path: string): Promise<NewsItem[]> {
+async function loadFeed(source: FeedSource, path: string): Promise<NewsItem[]> {
   const response = await fetch(`https://${source.host}${path}`, {
     next: { revalidate: 1800 }, signal: AbortSignal.timeout(6000),
   });
@@ -49,18 +52,25 @@ async function loadFeed(source: NewsSource, path: string): Promise<NewsItem[]> {
   });
 }
 
-export async function getFoodNews(sourceId?: string) {
+export async function getFoodNews(sourceId?: string, item?: TrackedItem, period?: NewsPeriod) {
   const sources = sourceId ? newsSources.filter(source => source.id === sourceId) : newsSources;
-  const results = await Promise.allSettled(sources.flatMap(source => source.feeds.map(path => loadFeed(source, path))));
+  const requests = sources.flatMap(source => source.feeds.map(path => loadFeed(source, path)));
+  if (!sourceId || sourceId === "search") {
+    requests.push(...(item ? [item] : newsItemNames).map(name => getItemNews(name, period)));
+  }
+  const results = await Promise.allSettled(requests);
   const articles = results.flatMap(result => result.status === "fulfilled" ? result.value : []);
   articles.sort((a, b) => b.publishedAt - a.publishedAt);
   const urls = new Set<string>();
   const titles = new Set<string>();
+  const now = Date.now();
   const items = articles.filter(article => {
+    if (period && (article.publishedAt < now - period * 86400000 || article.publishedAt > now)) return false;
+    if (item && !isItemNews(article.title, item)) return false;
     if (urls.has(article.url) || titles.has(article.title)) return false;
     urls.add(article.url);
     titles.add(article.title);
     return true;
   });
-  return { items, unavailable: results.filter(result => result.status === "rejected").length };
+  return { items, unavailable: results.filter(result => result.status === "rejected").length, recentCutoff: Date.now() - 45 * 86400000 };
 }

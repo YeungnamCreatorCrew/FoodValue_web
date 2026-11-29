@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:news": "node --test scripts/news.test.cjs"
   },
   "dependencies": {
     "fast-xml-parser": "^5.12.1",

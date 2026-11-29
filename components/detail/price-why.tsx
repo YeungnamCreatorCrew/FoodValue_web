@@ -1,5 +1,6 @@
 import type { IndicatorState, LivePrice, PriceIndicators, SeasonalCard, WholesaleLeadCard } from "@/lib/prices/model";
-import { getSupplyFactors, type SupplyFactor } from "@/lib/prices/supply-factors";
+import { getSupplyNews } from "@/lib/prices/supply-factors";
+import Link from "next/link";
 import { classifyNews, synthesis } from "@/lib/prices/why";
 import { formatNumber, longDate, won } from "@/lib/prices/format";
 import { josa } from "@/components/fv/text";
@@ -25,10 +26,10 @@ function ForceList({ items, empty }: { items: Force[]; empty: string }) {
  * 수급 소식은 lib/prices/supply-factors(뉴스·정부 발표)를 일반적인 수요·공급 관계로 나눈다. 원인을 확정하지 않는다.
  */
 export async function PriceWhy({ item, indicators }: { item: LivePrice; indicators: PriceIndicators | null }) {
-  const news: readonly SupplyFactor[] = await getSupplyFactors(item.name).catch(() => []);
+  const { factors: news, earlier } = await getSupplyNews(item.name).catch(() => ({ factors: [], earlier: [] }));
   const seasonal = indicators?.cards.find((card): card is SeasonalCard => card.key === "SEASONAL") ?? null;
   const lead = indicators?.cards.find((card): card is WholesaleLeadCard => card.key === "WHOLESALE_LEAD") ?? null;
-  if (!seasonal && !lead && !news.length) return null;
+  if (!seasonal && !lead && !news.length && !earlier.length) return null;
 
   const down: Force[] = [], up: Force[] = [], other: Force[] = [];
   // 도매가 움직임은 KAMIS 숫자라 소식보다 먼저 둔다.
@@ -63,9 +64,16 @@ export async function PriceWhy({ item, indicators }: { item: LivePrice; indicato
         <div className="why-col is-up"><h3><span aria-hidden="true">↑</span> 값을 올리는 쪽<span className="fv-num">{up.length}</span></h3>
           <ForceList items={up} empty="최근에 값을 올리는 쪽 소식은 없어요." /></div>
       </div>
-      {other.length > 0 && <details className="why-other"><summary>함께 볼 소식 {other.length}개</summary><ForceList items={other} empty="" /></details>}
+      {other.length > 0 && <details className="why-other" open><summary>함께 볼 소식 {other.length}개</summary><ForceList items={other} empty="" /></details>}
       <p className="why-so"><span className="why-step">그래서</span><span>{synthesis(state, leadState, newsDown, newsUp, josa(item.name, "은", "는"))}</span></p>
       <p className="why-note">소식은 보도·정부 발표를 물량이 늘거나 줄어드는 쪽으로 나눈 거예요. 가격의 원인을 확정하는 것은 아니에요.</p>
+      {earlier.length > 0 && <details className="why-other" open>
+        <summary>이전 관련 기사 {earlier.length}개</summary>
+        <p className="why-note">최근 수급 소식이 부족해 최대 1년 이내의 이전 기사도 함께 보여드려요. 기사 날짜를 확인해 주세요. 현재 가격 판단에는 포함하지 않았어요.</p>
+        <ForceList items={earlier.map(article => ({ key: article.url, title: article.title, detail: "이전 관련 소식", why: null,
+          source: { name: article.source.name, date: article.date, url: article.url } }))} empty="" />
+      </details>}
+      <Link className="fv-link" href={`/news?${new URLSearchParams({ item: item.name === "마늘" ? "깐마늘" : item.name, days: "365" })}`} prefetch={false}>{item.name} 관련 뉴스 · 지난 1년 보기</Link>
     </div>
   </section>;
 }
