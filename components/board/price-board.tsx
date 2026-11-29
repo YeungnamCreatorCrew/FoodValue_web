@@ -5,7 +5,7 @@ import { RuleTip } from "@/components/fv/judgment-tip";
 import { loadAllIndicatorCards } from "@/lib/prices/all-indicators";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { LivePrice, PriceListPage } from "@/lib/prices/model";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { formatPercent, longDate, shortDate, won } from "@/lib/prices/format";
 import { WeeklyChange, ForecastChange } from "@/components/fv/change";
 import { EmptyState, ErrorState, LoadingRegion, Skeleton } from "@/components/fv/state";
@@ -76,7 +76,9 @@ export function PriceBoard({ initial }: { initial: PriceListPage | null }) {
   const pathname = usePathname();
   const sort = pick<SortKey>(params.get("sort"), SORTS, "seasonal");
   const filter = pick<FilterKey>(params.get("f"), FILTERS.map(entry => entry.key), "all");
-  const keyword = params.get("q") ?? "";
+  // 검색어는 입력칸이 직접 들고 있고 주소(?q=)는 따라가기만 한다.
+  // 주소 값을 입력칸에 되돌려 넣으면 한글 조합(ㄱ+ㅏ→가) 중에 값이 덮여 글자가 씹힌다.
+  const [keyword, setKeyword] = useState(() => params.get("q") ?? "");
   const category = params.get("c") ?? "ALL";
   const page = Math.max(1, Number(params.get("p")) || 1);
   // 품목은 한 번에 최대 50개까지 받아 화면에서 정렬·거른다(WAS 정렬 기준에 '평년 대비'가 없다).
@@ -132,7 +134,7 @@ export function PriceBoard({ initial }: { initial: PriceListPage | null }) {
         </div>
         <label className="fv-search board-search"><FvIcon name="search" size={18} /><span className="sr-only">품목 이름이나 별칭으로 찾기</span>
           <input type="search" value={keyword} placeholder="품목 검색 · 예: 오이, 청상추" maxLength={50}
-            onChange={event => update({ q: event.target.value })} /></label>
+            onChange={event => { setKeyword(event.target.value); update({ q: event.target.value }); }} /></label>
       </div>
       {categories.length > 1 && <div className="fv-chips board-categories" role="group" aria-label="분류">
         {["ALL", ...categories].map(code => <button key={code} type="button" className="fv-chip" aria-pressed={category === code}
@@ -148,7 +150,7 @@ export function PriceBoard({ initial }: { initial: PriceListPage | null }) {
       <p className="board-result-count fv-cap" role="status">{keyword.trim() ? `‘${keyword.trim()}’ 검색 · ` : ""}{shown.length}개 품목{shown.length !== items.length && ` / 전체 ${items.length}개`}</p>
       <p className="fv-cap board-judgment-note">평년 대비는 최근 4주 평균을 직전 5년 같은 시기와 비교해요. +10% 이상은 비싼 편, −10% 이하는 싼 편이에요.</p>
 
-      {shown.length === 0 ? <EmptyState title="맞는 품목이 없어요" action={<button type="button" className="fv-btn is-quiet" onClick={() => update({ f: null, q: null, c: null })}>조건 지우기</button>}>
+      {shown.length === 0 ? <EmptyState title="맞는 품목이 없어요" action={<button type="button" className="fv-btn is-quiet" onClick={() => { setKeyword(""); update({ f: null, q: null, c: null }); }}>조건 지우기</button>}>
         {keyword ? `‘${keyword}’에 맞는 품목이 없어요.` : "이 조건에 맞는 품목이 없어요."}</EmptyState>
         : <table className="board-table">
           <caption className="sr-only">품목별 시세 표예요. 7일 뒤 예측은 품목 이름 아래에 참고로 적었어요. {SORT_NOTE[sort]}</caption>
