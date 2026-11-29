@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/fv/state";
 import { toHaeyo } from "@/components/fv/haeyo";
 import { IngredientImage } from "@/components/prices/ingredient-image";
 import { toneClass } from "@/components/prices/indicator-ui";
+import { FavoriteButton } from "@/components/auth/favorite-button";
 
 type Indicators = { data?: PriceIndicators; loading: boolean; error?: string };
 
@@ -130,6 +131,7 @@ export function DetailHero({ item, indicators, history = [], trend, forecast, fo
         <div className="hero-name">
           <IngredientImage item={item} size={56} />
           <h1 id="item-title" className="hero-title">{item.name}<span>{item.unit}</span></h1>
+          <FavoriteButton itemId={item.id} name={item.name} />
         </div>
         <p className="hero-price"><strong className="fv-num">{item.currentPrice === null ? "정보 없음" : won(item.currentPrice)}</strong>
           {item.currentPrice !== null && <span className="hero-change"><span className="fv-cap">지난주보다</span><WeeklyChange value={item.weeklyChangeRate} label="" /></span>}</p>

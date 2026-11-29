@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { ServiceShell } from "@/components/common/ServiceShell";
 import { SplashScreen } from "@/components/common/SplashScreen";
+import { AuthProvider } from "@/lib/auth/auth-context";
 
 const pretendard = localFont({ src: "./fonts/PretendardVariable.woff2", display: "swap", variable: "--font-pretendard", weight: "45 920" });
 
@@ -22,7 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full">
         <SplashScreen />
-        <ServiceShell>{children}</ServiceShell>
+        <AuthProvider><ServiceShell>{children}</ServiceShell></AuthProvider>
       </body>
     </html>
   );

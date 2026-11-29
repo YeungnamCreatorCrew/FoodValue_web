@@ -6,6 +6,7 @@ import { PriceWhy } from "@/components/detail/price-why";
 import { getPrice, getPriceHistory, getPriceIndicators, resolvePriceRoute } from "@/lib/prices/service";
 import { PriceApiError } from "@/lib/prices/api";
 import { parseTrack } from "@/lib/prices/track-meta";
+import { RecentTracker } from "@/components/auth/recent-tracker";
 
 /** 품목을 불러온다. 없으면 404, WAS 오류면 failed(던지지 않고 화면에서 다시 시도). notFound는 try 밖에서 부른다. */
 const loadRoutePrice = cache(async (itemId: string) => {
@@ -39,6 +40,6 @@ export default async function PriceDetailPage({ params, searchParams }: PageProp
   if (loaded.failed) return <DetailError />;
   if (loaded.id !== itemId) redirect("/prices/" + loaded.id + (track === "STRUCT" ? "?model=struct" : ""));
   const initialStruct = await structPromise;
-  return <PriceDetail item={loaded.item} initialIndicators={indicators} yearHistory={yearHistory} initialTrack={track} initialStruct={initialStruct}
-    supplyFactors={<Suspense fallback={null}><PriceWhy item={loaded.item} indicators={indicators} /></Suspense>} />;
+  return <><RecentTracker itemId={loaded.item.id} /><PriceDetail item={loaded.item} initialIndicators={indicators} yearHistory={yearHistory} initialTrack={track} initialStruct={initialStruct}
+    supplyFactors={<Suspense fallback={null}><PriceWhy item={loaded.item} indicators={indicators} /></Suspense>} /></>;
 }
